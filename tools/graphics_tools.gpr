@@ -10,6 +10,7 @@ project Graphics_Tools is
       "unicode_generator_support_smoke.adb",
       "generate_unicode_character_properties.adb",
       "generate_text_properties.adb",
+      "release_tool.adb",
       "compile_shaders.adb");
 
    package Compiler is

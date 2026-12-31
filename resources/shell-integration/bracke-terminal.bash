@@ -3,31 +3,14 @@
 [[ -n ${BRACKE_TERMINAL_SHELL_INTEGRATION_LOADED-} ]] && return 0
 BRACKE_TERMINAL_SHELL_INTEGRATION_LOADED=1
 
-__bracke_osc() {
-    printf '\033]%s\033\\' "$1"
-}
-
-__bracke_urlencode_path() {
-    local value=$PWD out= ch hex i
-    LC_ALL=C
-    for ((i = 0; i < ${#value}; i++)); do
-        ch=${value:i:1}
-        case $ch in
-            [a-zA-Z0-9/_.~-]) out+=$ch ;;
-            *) printf -v hex '%%%02X' "'$ch"; out+=$hex ;;
-        esac
-    done
-    printf '%s' "$out"
-}
-
 __bracke_prompt_command() {
     local command_status=$?
     if [[ ${__bracke_command_started-0} == 1 ]]; then
-        __bracke_osc "133;D;$command_status"
+        "$BRACKE_TERMINAL_EVENT" prompt "$PWD" "$command_status"
         __bracke_command_started=0
+    else
+        "$BRACKE_TERMINAL_EVENT" prompt "$PWD"
     fi
-    __bracke_osc "7;file://${HOSTNAME-}$(__bracke_urlencode_path)"
-    __bracke_osc '133;A'
     __bracke_at_prompt=1
 }
 
@@ -38,8 +21,7 @@ __bracke_preexec() {
     esac
     __bracke_at_prompt=0
     __bracke_command_started=1
-    __bracke_osc '133;B'
-    __bracke_osc '133;C'
+    "$BRACKE_TERMINAL_EVENT" start
 }
 
 if [[ -n ${PROMPT_COMMAND-} ]]; then

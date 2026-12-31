@@ -28,6 +28,10 @@ begin
            (Command, "BRACKE_TERMINAL_CONTROL='/tmp/bracke socket.sock'") > 0,
          "bootstrap exports the selected control socket safely");
       Assert
+        (Ada.Strings.Fixed.Index (Command, "BRACKE_TERMINAL_EVENT=") > 0
+         and then Ada.Strings.Fixed.Index (Command, "terminal_event") > 0,
+         "bootstrap supplies the Ada event helper");
+      Assert
         (Ada.Strings.Fixed.Index (Command, "bracke-terminal.bash") > 0,
          "bash integration is discovered and sourced");
       Assert

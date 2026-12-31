@@ -30,7 +30,7 @@ project Terminal_GLFW_Vulkan_App is
          for Object_Dir use "obj/posix";
          for Exec_Dir use "bin";
    end case;
-   for Main use ("terminal_app_main.adb");
+   for Main use ("terminal_app_main.adb", "terminal_event.adb");
 
    package Compiler is
       for Default_Switches ("Ada") use ("-gnat2022", "-gnata", "-gnatwe");

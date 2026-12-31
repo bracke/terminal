@@ -1,3 +1,7 @@
+with Ada.Command_Line;
+with Ada.Directories;
+with Ada.Strings.Unbounded;
+with Ada.Text_IO;
 with Ada.Real_Time;
 with AUnit.Assertions;
 
@@ -23,11 +27,20 @@ procedure Session_Shutdown_Smoke is
    Write_Status : Terminal.App.PTY_Write.Write_All_Status;
    On_Windows : constant Boolean :=
      Terminal.PTY.Backend.Capabilities.Windows_ConPTY;
-   Command : constant String :=
-     (if On_Windows
-      then "for /L %i in (1,1,20000) do @echo 0123456789abcdef" & ASCII.CR
-      else "i=0; while [ $i -lt 20000 ]; do echo 0123456789abcdef; "
-           & "i=$((i+1)); done" & ASCII.CR);
+   function Writer_Command return String is
+      use Ada.Strings.Unbounded;
+      Path : constant String := Ada.Directories.Full_Name (Ada.Command_Line.Command_Name);
+      Result : Unbounded_String;
+   begin
+      Append (Result, '"');
+      for C of Path loop
+         if not On_Windows and then C in '$' | '`' | '"' | '\' then
+            Append (Result, '\');
+         end if;
+         Append (Result, C);
+      end loop;
+      return To_String (Result) & """ --write-output" & ASCII.CR;
+   end Writer_Command;
 
    function Chunk_From_String
      (Text : String) return Terminal.App.Queues.Byte_Chunk
@@ -57,6 +70,13 @@ procedure Session_Shutdown_Smoke is
       return Full;
    end Output_Queue_Full;
 begin
+   if Ada.Command_Line.Argument_Count = 1 and then Ada.Command_Line.Argument (1) = "--write-output" then
+      for I in 1 .. 20_000 loop
+         Ada.Text_IO.Put_Line ("0123456789abcdef");
+      end loop;
+      return;
+   end if;
+
    Runtime.Start (R, 24, 80, 100, Start_Status);
    AUnit.Assertions.Assert
      (Start_Status = Runtime.Ok, "shutdown fixture must start");
@@ -64,7 +84,7 @@ begin
    --  Let the shell initialize, then produce more than the bounded output
    --  queue can retain.
    delay 0.20;
-   Runtime.Write (R, Chunk_From_String (Command), Write_Status);
+   Runtime.Write (R, Chunk_From_String (Writer_Command), Write_Status);
    AUnit.Assertions.Assert
      (Write_Status = Terminal.App.PTY_Write.Ok,
       "shutdown fixture command must be written");

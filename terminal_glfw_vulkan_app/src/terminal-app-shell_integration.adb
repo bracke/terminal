@@ -102,6 +102,25 @@ package body Terminal.App.Shell_Integration is
       Script : constant String :=
         (if Enabled and then Extension /= ""
          then Integration_Path (Extension) else "");
+      function Event_Path return String is
+         use Ada.Directories;
+      begin
+         if Script /= "" then
+            declare
+               Folder : constant String := Containing_Directory (Full_Name (Script));
+            begin
+               if Ada.Directories.Exists (Folder & "/terminal_event") then
+                  return Folder & "/terminal_event";
+               elsif Ada.Directories.Exists (Folder & "/../../bin/terminal_event") then
+                  return Full_Name (Folder & "/../../bin/terminal_event");
+               elsif Ada.Directories.Exists (Folder & "/../../terminal_glfw_vulkan_app/bin/terminal_event") then
+                  return Full_Name (Folder & "/../../terminal_glfw_vulkan_app/bin/terminal_event");
+               end if;
+            end;
+         end if;
+         return "terminal_event";
+      end Event_Path;
+      Helper : constant String := Quote_POSIX (Event_Path);
       Native_TERM : constant Boolean := Native_Terminfo_Available;
    begin
       if Extension = "fish" then
@@ -110,21 +129,24 @@ package body Terminal.App.Shell_Integration is
             else "set -gx BRACKE_TERMINAL_CONTROL "
               & Quote_POSIX (Control_Path) & "; ")
            & (if Native_TERM then "set -gx TERM bracke-terminal; " else "")
-           & (if Script = "" then "" else "source " & Quote_POSIX (Script));
+           & (if Script = "" then "" else "set -gx BRACKE_TERMINAL_EVENT " & Helper
+              & "; source " & Quote_POSIX (Script));
       elsif Extension = "nu" then
          return
            (if Control_Path = "" then ""
             else "$env.BRACKE_TERMINAL_CONTROL = "
               & Quote_POSIX (Control_Path) & "; ")
            & (if Native_TERM then "$env.TERM = 'bracke-terminal'; " else "")
-           & (if Script = "" then "" else "source " & Quote_POSIX (Script));
+           & (if Script = "" then "" else "$env.BRACKE_TERMINAL_EVENT = " & Helper
+              & "; source " & Quote_POSIX (Script));
       else
          return
            (if Control_Path = "" then ""
             else "export BRACKE_TERMINAL_CONTROL="
               & Quote_POSIX (Control_Path) & "; ")
            & (if Native_TERM then "export TERM=bracke-terminal; " else "")
-           & (if Script = "" then "" else ". " & Quote_POSIX (Script));
+           & (if Script = "" then "" else "export BRACKE_TERMINAL_EVENT=" & Helper
+              & "; . " & Quote_POSIX (Script));
       end if;
    end Bootstrap;
 end Terminal.App.Shell_Integration;
