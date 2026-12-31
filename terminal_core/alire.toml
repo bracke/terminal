@@ -10,5 +10,5 @@ terminal_common = "*"
 terminal_common = { path = "../terminal_common" }
 
 [[depends-on]]
-aunit = "*"
+aunit = "^26.0.0"
 

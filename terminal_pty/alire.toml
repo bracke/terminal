@@ -5,7 +5,7 @@ licenses = "MIT"
 
 [[depends-on]]
 terminal_common = "*"
-aunit = "*"
+aunit = "^26.0.0"
 
 [[pins]]
 terminal_common = { path = "../terminal_common" }

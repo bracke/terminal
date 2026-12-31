@@ -20,7 +20,7 @@ a11y = "*"
 hostkit = "*"
 messages = "*"
 i18n = "*"
-aunit = "*"
+aunit = "^26.0.0"
 
 [[pins]]
 terminal_common = { path = "../terminal_common" }
